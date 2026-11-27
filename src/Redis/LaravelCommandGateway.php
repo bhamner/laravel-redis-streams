@@ -4,6 +4,9 @@ namespace Bhamner\RedisStreams\Redis;
 
 use Illuminate\Support\Facades\Redis;
 
+/**
+ * @internal
+ */
 class LaravelCommandGateway implements CommandGateway
 {
     public function __construct(private string $connection) {}

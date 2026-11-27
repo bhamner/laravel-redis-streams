@@ -17,14 +17,15 @@ class RedisStreamsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if (! $this->app->runningInConsole()) {
-            return;
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                __DIR__.'/../config/redis-streams.php' => config_path('redis-streams.php'),
+            ], 'redis-streams-config');
         }
 
-        $this->publishes([
-            __DIR__.'/../config/redis-streams.php' => config_path('redis-streams.php'),
-        ], 'redis-streams-config');
-
+        // A web request can call this command through Artisan after providers
+        // boot. Registering it only for a console process leaves that call
+        // unable to find redis-streams:work.
         $this->commands([
             WorkCommand::class,
         ]);

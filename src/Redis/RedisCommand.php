@@ -4,6 +4,9 @@ namespace Bhamner\RedisStreams\Redis;
 
 use RuntimeException;
 
+/**
+ * @internal
+ */
 class RedisCommand
 {
     /**
@@ -15,10 +18,16 @@ class RedisCommand
             $result = $client->rawCommand(...$arguments);
 
             if ($result === false) {
-                $error = $client->getLastError() ?: 'Redis command failed.';
-                $client->clearLastError();
+                $error = $client->getLastError();
 
-                throw new RuntimeException($error);
+                if (is_string($error) && $error !== '') {
+                    $client->clearLastError();
+
+                    throw new RuntimeException($error);
+                }
+
+                // A blocking read that times out is a nil reply. PhpRedis reports that as false.
+                return null;
             }
 
             return $result;

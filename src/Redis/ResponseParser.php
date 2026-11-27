@@ -2,6 +2,9 @@
 
 namespace Bhamner\RedisStreams\Redis;
 
+/**
+ * @internal
+ */
 class ResponseParser
 {
     /**

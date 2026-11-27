@@ -18,7 +18,12 @@
     },
     "require-dev": {
         "orchestra/testbench": "^9.0|^10.0|^11.0",
-        "phpunit/phpunit": "^11.5"
+        "phpunit/phpunit": "^11.5",
+        "predis/predis": "^2.2"
+    },
+    "suggest": {
+        "ext-redis": "Use the PhpRedis extension to talk to Redis.",
+        "predis/predis": "Use Predis to talk to Redis when the PhpRedis extension is not installed."
     },
     "autoload": {
         "psr-4": {
