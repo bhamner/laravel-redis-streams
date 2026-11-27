@@ -43,7 +43,10 @@ jobs:
         if: matrix.laravel == '11'
         run: composer require "illuminate/support:^11.0" "illuminate/redis:^11.0" "illuminate/console:^11.0" "orchestra/testbench:^9.0" --no-update --no-interaction
 
-      - run: composer update --prefer-dist --no-interaction --no-progress
+      # Every published Laravel 11 release is flagged by Composer's advisory
+      # blocker. This job still installs 11 so the oldest supported line is tested.
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress ${{ matrix.laravel == '11' && '--no-security-blocking' || '' }}
 
       - run: vendor/bin/phpunit
         env:
