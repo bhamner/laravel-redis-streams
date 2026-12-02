@@ -13,7 +13,7 @@ use Throwable;
 
 class RunRedisStreamBenchmark
 {
-    private const int COMMAND_BUDGET = 400_000;
+    private const COMMAND_BUDGET = 400_000;
 
     private int $lastCommandCount = 0;
 
