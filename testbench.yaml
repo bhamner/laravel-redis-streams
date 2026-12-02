@@ -1,0 +1,2 @@
+providers:
+  - Bhamner\RedisStreams\Benchmarks\BenchmarkServiceProvider

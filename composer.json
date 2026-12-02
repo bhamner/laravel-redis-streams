@@ -32,6 +32,7 @@
     },
     "autoload-dev": {
         "psr-4": {
+            "Bhamner\\RedisStreams\\Benchmarks\\": "benchmarks/src/",
             "Bhamner\\RedisStreams\\Tests\\": "tests/"
         }
     },

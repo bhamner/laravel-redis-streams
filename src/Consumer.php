@@ -44,6 +44,21 @@ abstract class Consumer
     public function failed(Entry $entry, Throwable $exception): void {}
 
     /**
+     * Called immediately before the worker blocks on a group read.
+     */
+    protected function waiting(): void {}
+
+    /**
+     * Called when a worker has an entry, before the delivery-count lookup.
+     */
+    protected function received(Entry $entry): void {}
+
+    /**
+     * Called after handle() succeeds and XACK returns.
+     */
+    protected function acknowledged(Entry $entry): void {}
+
+    /**
      * Called when handle() throws and the entry stays pending for another attempt.
      */
     public function released(Entry $entry, Throwable $exception): void
@@ -77,6 +92,8 @@ abstract class Consumer
             $processed++;
         }
 
+        $this->waiting();
+
         foreach ($group->read($this->count, $this->block) as $entry) {
             $this->process($entry, $group);
             $processed++;
@@ -103,6 +120,8 @@ abstract class Consumer
 
     private function process(Entry $entry, Group $group): void
     {
+        $this->received($entry);
+
         if ($this->isOlderThanCutoff($entry)) {
             $entry->ack();
 
@@ -133,7 +152,11 @@ abstract class Consumer
             }
 
             $this->released($entry, $exception);
+
+            return;
         }
+
+        $this->acknowledged($entry);
     }
 
     private function isOlderThanCutoff(Entry $entry): bool

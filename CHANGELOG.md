@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+
+- Consumer lifecycle hooks for instrumentation and performance monitoring.
+- Reproducible benchmark suite supporting PhpRedis and Predis.
+- Published performance benchmarks across local Redis, AWS ElastiCache, and Upstash.
+
+### Improved
+
+- Performance documentation, including latency, throughput, and consumer scalability measurements.
+- Composer distribution exclusions to keep development and benchmark files out of production installations.
+
+### Testing
+
+- Added tests covering consumer lifecycle hook execution and acknowledgment behavior.
+
 ## 1.0.0
 
 - `redis-streams:work` is registered whenever the provider boots. A web request can call it through Artisan. Publishing the config file stays limited to the console.

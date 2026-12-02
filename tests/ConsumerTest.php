@@ -4,6 +4,7 @@ namespace Bhamner\RedisStreams\Tests;
 
 use Bhamner\RedisStreams\Consumer;
 use Bhamner\RedisStreams\Entry;
+use Bhamner\RedisStreams\Stream;
 use Bhamner\RedisStreams\StreamEvent;
 use Bhamner\RedisStreams\Tests\Support\FakeStreamsClient;
 use PHPUnit\Framework\TestCase;
@@ -135,6 +136,71 @@ class ConsumerTest extends TestCase
         $this->assertSame(['XPENDING failed'], $worker->reports);
     }
 
+    public function test_worker_calls_hooks_around_a_successful_entry(): void
+    {
+        $redis = new FakeStreamsClient;
+        $redis->responses['readGroup'] = [
+            ['id' => '1-0', 'fields' => ['type' => 'order.placed']],
+        ];
+
+        $worker = new HookConsumer($redis);
+        $worker->once();
+
+        $this->assertSame(['waiting', 'received', 'handle', 'acknowledged'], $worker->hooks);
+    }
+
+    public function test_a_failed_entry_does_not_call_the_acknowledged_hook(): void
+    {
+        $redis = new FakeStreamsClient;
+        $redis->responses['readGroup'] = [
+            ['id' => '2-0', 'fields' => ['type' => 'order.placed']],
+        ];
+
+        $worker = new HookConsumer($redis);
+        $worker->fail = true;
+        $worker->once();
+
+        $this->assertSame(['waiting', 'received', 'handle'], $worker->hooks);
+        $this->assertNotContains('acknowledge', array_column($redis->calls, 0));
+        $this->assertSame(['2-0'], $worker->releasedIds);
+    }
+
+    public function test_an_exhausted_entry_is_acked_without_the_acknowledged_hook(): void
+    {
+        $redis = new FakeStreamsClient;
+        $redis->responses['readGroup'] = [
+            ['id' => '3-0', 'fields' => ['type' => 'order.placed']],
+        ];
+        $redis->responses['pending'] = [
+            ['id' => '3-0', 'consumer' => 'worker', 'idle' => 10, 'deliveries' => 5],
+        ];
+
+        $worker = new HookConsumer($redis);
+        $worker->fail = true;
+        $worker->once();
+
+        $this->assertSame(['waiting', 'received', 'handle'], $worker->hooks);
+        $this->assertSame(['3-0'], $worker->failedIds);
+        $this->assertSame('acknowledge', $redis->calls[array_key_last($redis->calls)][0]);
+    }
+
+    public function test_an_old_entry_is_acked_without_the_acknowledged_hook(): void
+    {
+        $redis = new FakeStreamsClient;
+        $redis->responses['readGroup'] = [
+            ['id' => '1000-0', 'fields' => ['type' => 'order.placed']],
+            ['id' => '5000000-0', 'fields' => ['type' => 'order.placed']],
+        ];
+
+        $worker = new HookConsumer($redis);
+        $worker->clock = 5_000_000;
+        $worker->ignoreFor(1);
+        $worker->once();
+
+        $this->assertSame(['waiting', 'received', 'received', 'handle', 'acknowledged'], $worker->hooks);
+        $this->assertSame(['5000000-0'], $worker->handled);
+    }
+
     public function test_work_stops_when_max_time_is_reached(): void
     {
         $redis = new FakeStreamsClient;
@@ -175,7 +241,7 @@ class OrderPlaced extends StreamEvent
 
     public static function dispatchFor(FakeStreamsClient $client, string $orderId, int $total): Entry
     {
-        return \Bhamner\RedisStreams\Stream::on('orders', $client)->add((new self($orderId, $total))->fields());
+        return Stream::on('orders', $client)->add((new self($orderId, $total))->fields());
     }
 }
 
@@ -276,5 +342,33 @@ class BillingConsumer extends Consumer
     public function failed(Entry $entry, \Throwable $exception): void
     {
         $this->failedIds[] = $entry->id;
+    }
+}
+
+class HookConsumer extends BillingConsumer
+{
+    /** @var list<string> */
+    public array $hooks = [];
+
+    protected function waiting(): void
+    {
+        $this->hooks[] = 'waiting';
+    }
+
+    protected function received(Entry $entry): void
+    {
+        $this->hooks[] = 'received';
+    }
+
+    protected function acknowledged(Entry $entry): void
+    {
+        $this->hooks[] = 'acknowledged';
+    }
+
+    public function handle(Entry $entry): void
+    {
+        $this->hooks[] = 'handle';
+
+        parent::handle($entry);
     }
 }

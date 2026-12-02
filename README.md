@@ -50,6 +50,32 @@ This is particularly useful when:
 - **Scheduled processing** — Run consumers continuously or through the Laravel scheduler.
 - **Redis client support** — Compatible with both PhpRedis and Predis, including Redis connection prefixes.
 
+## Performance
+
+Benchmarked across local Redis, AWS ElastiCache, and Upstash using PhpRedis and Predis. Idle columns are handler-start time while one worker is already blocked, with a no-op handler. The burst column is one worker and 10,000 no-op events. Scaling used a simulated 10 ms handler.
+
+| Environment | Driver | Idle handler-start p50 | Idle handler-start p99 | No-op burst events/sec |
+| --- | --- | ---: | ---: | ---: |
+| Local Redis | PhpRedis | 0.850 ms | 1.840 ms | 13,682 |
+| Local Redis | Predis | 0.875 ms | 1.784 ms | 10,741 |
+| AWS ElastiCache | PhpRedis | 1.103 ms | 2.349 ms | 1,558 |
+| AWS ElastiCache | Predis | 1.085 ms | 3.764 ms | 1,371 |
+| Upstash | Predis | 89.256 ms | 211.917 ms | 7.7 |
+
+### Benchmark highlights
+
+- On AWS ElastiCache with PhpRedis, idle handler-start p99 is 2.349 ms and idle end-to-end p99, through `XACK`, is 2.900 ms.
+- Local PhpRedis sustained 3,207 events/sec with a sub-millisecond handler-start p99. The Predis sustained run was 2,543 events/sec, and its handler-start p99 was 1.180 ms.
+- A simulated 10 ms handler on ElastiCache scaled from one to eight workers on both drivers. PhpRedis went from 90 to 722 events/sec.
+- 356,000 events across 45 scenarios, including no-op handlers and simulated workloads, reported no failed deliveries and no duplicate deliveries. That is an observation from this run, not an exactly-once guarantee.
+- ElastiCache was one `cache.t4g.micro` node. The client was a `t4g.small` in the same Availability Zone, with TLS enabled.
+
+These numbers were measured at commit `0a2514ac659fa6d82677fe7e98b21516fd8fd0c4` together with the `Consumer` hooks `waiting`, `received`, and `acknowledged`. Those hooks were not in that commit. They are included in the package now.
+
+Idle latency is not a latency guarantee under load. Burst handler-start times are backlog, not service time.
+
+[Full benchmark results](docs/benchmarks/2026-12-01/report.md) · [Benchmark methodology and reproduction instructions](benchmarks/README.md) · [Benchmark history](docs/benchmarks/README.md)
+
 ## Architecture
 
 Producers publish events to a Redis stream without needing to know which applications will consume them. Each consumer group processes the stream independently, and multiple workers within a group can share the workload.
