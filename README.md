@@ -533,9 +533,7 @@ There is no separate Redis connection to maintain. Stream keys use the prefix co
 
 ### Error Handling
 
-Predis can return Redis errors from `executeRaw()` through an error flag rather than throwing an exception. The package checks that flag and converts the error into an exception.
-
-This works with Predis 2.4 and newer releases without requiring a newer Predis version.
+Predis 3.7.1 and newer can return Redis errors from `executeRaw()` through an error flag rather than throwing an exception. The package checks that flag and converts the error into an exception.
 
 A `BUSYGROUP` error is ignored when creating a consumer group because it simply means the group already exists.
 
@@ -601,6 +599,8 @@ If you run into an issue, please [open an issue](https://github.com/bhamner/lara
 - Your Laravel and Redis versions.
 - Whether you are using PhpRedis or Predis.
 - A small code example that reproduces the problem.
+
+Security vulnerabilities go through the private process in [SECURITY.md](SECURITY.md). Please use that process instead of a public issue.
 
 If you would like to contribute a change:
 

@@ -12,14 +12,14 @@
     ],
     "require": {
         "php": "^8.2",
-        "illuminate/console": "^11.0|^12.0|^13.0",
-        "illuminate/redis": "^11.0|^12.0|^13.0",
-        "illuminate/support": "^11.0|^12.0|^13.0"
+        "illuminate/console": "^12.77.0|^13.46.0",
+        "illuminate/redis": "^12.77.0|^13.46.0",
+        "illuminate/support": "^12.77.0|^13.46.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^9.0|^10.0|^11.0",
-        "phpunit/phpunit": "^11.5",
-        "predis/predis": "^2.2"
+        "orchestra/testbench": "^10.14.0|^11.4.0",
+        "phpunit/phpunit": "^11.5.50",
+        "predis/predis": "^3.7.1"
     },
     "suggest": {
         "ext-redis": "Use the PhpRedis extension to talk to Redis.",

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Supported Laravel releases are 12.77.0 and 13.46.0 or newer. Laravel 11 is no longer supported.
+- Predis 3.7.1 or newer is required when Predis is the Redis client.
+
 ## 1.1.0
 
 ### Added
