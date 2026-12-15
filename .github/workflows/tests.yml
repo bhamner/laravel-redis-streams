@@ -53,5 +53,8 @@ jobs:
           php-version: '8.4'
           coverage: none
 
+      - name: Resolve dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress --no-install
+
       - name: Audit dependencies
-        run: composer audit
+        run: composer audit --locked
